@@ -1,0 +1,18 @@
+node_modules/
+*.log
+.DS_Store
+dist/
+coverage/
+
+# React Native / Android
+apps/mobile/android/.gradle/
+apps/mobile/android/app/build/
+apps/mobile/android/build/
+apps/mobile/android/local.properties
+apps/mobile/ios/Pods/
+apps/mobile/ios/build/
+apps/mobile/.xcode.env.local
+
+# IDE
+.idea/
+*.iml
