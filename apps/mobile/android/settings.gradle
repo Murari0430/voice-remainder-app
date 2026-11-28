@@ -1,6 +1,10 @@
-pluginManagement { includeBuild("../node_modules/@react-native/gradle-plugin") }
+// Monorepo: dependencies are hoisted to repo root (not apps/mobile/node_modules).
+// Paths are relative to this file: apps/mobile/android/
+pluginManagement {
+    includeBuild("../../../node_modules/@react-native/gradle-plugin")
+}
 plugins { id("com.facebook.react.settings") }
 extensions.configure(com.facebook.react.ReactSettingsExtension){ ex -> ex.autolinkLibrariesFromCommand() }
 rootProject.name = 'VoiceReminderApp'
 include ':app'
-includeBuild('../node_modules/@react-native/gradle-plugin')
+includeBuild("../../../node_modules/@react-native/gradle-plugin")

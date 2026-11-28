@@ -1,5 +1,9 @@
 # Architecture
 
+For a full walkthrough (boot order, layer mapping, and how to add new screens), see **[layers.md](./layers.md)**.
+
+To run on a USB-connected phone with live reload, see **[run-on-device.md](./run-on-device.md)**.
+
 ## Monorepo
 
 ```

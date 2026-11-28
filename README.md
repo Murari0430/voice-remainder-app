@@ -45,6 +45,12 @@ npm run mobile:android
 - `npm run backend:test` — unit tests for `@voice-reminder/backend`
 - `npm run typecheck` — TypeScript check for the mobile app
 
+## Architecture docs
+
+- [docs/architecture.md](./docs/architecture.md) — stack, monorepo, local SQLite
+- [docs/layers.md](./docs/layers.md) — layer-by-layer guide (controller → service → storage mental model)
+- [docs/run-on-device.md](./docs/run-on-device.md) — USB Android device, Metro, Fast Refresh
+
 ## Comparison with ratham-employee-app
 
 | | ratham-employee-app | this repo |
