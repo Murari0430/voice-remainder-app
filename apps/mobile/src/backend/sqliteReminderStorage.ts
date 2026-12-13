@@ -4,6 +4,7 @@ import type {
   Reminder,
   ReminderId,
   ReminderStorage,
+  ScheduleType,
   UpdateReminderInput,
 } from '@voice-reminder/backend';
 
@@ -11,7 +12,10 @@ const DB_NAME = 'voice_reminder.db';
 
 type ReminderRow = {
   id: string;
+  name: string | null;
   title: string;
+  schedule_type: string;
+  weekdays: string | null;
   scheduled_at: string;
   voice_uri: string | null;
   completed: number;
@@ -19,10 +23,28 @@ type ReminderRow = {
   updated_at: string;
 };
 
+function parseWeekdays(raw: string | null): number[] {
+  if (!raw) {
+    return [];
+  }
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) {
+      return [];
+    }
+    return parsed.filter((n): n is number => typeof n === 'number');
+  } catch {
+    return [];
+  }
+}
+
 function rowToReminder(row: ReminderRow): Reminder {
   return {
     id: row.id,
+    name: (row.name ?? '').trim(),
     title: row.title,
+    scheduleType: (row.schedule_type as ScheduleType) || 'date',
+    weekdays: parseWeekdays(row.weekdays),
     scheduledAt: row.scheduled_at,
     voiceUri: row.voice_uri ?? undefined,
     completed: row.completed === 1,
@@ -35,22 +57,44 @@ function newId(): string {
   return `${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
 }
 
+async function ensureSchema(db: ReturnType<typeof open>) {
+  await db.execute(`
+    CREATE TABLE IF NOT EXISTS reminders (
+      id TEXT PRIMARY KEY NOT NULL,
+      title TEXT NOT NULL,
+      scheduled_at TEXT NOT NULL,
+      voice_uri TEXT,
+      completed INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL,
+      updated_at TEXT NOT NULL
+    );
+  `);
+
+  const info = await db.execute('PRAGMA table_info(reminders);');
+  const columns = new Set(
+    ((info.rows ?? []) as { name: string }[]).map(r => r.name),
+  );
+  if (!columns.has('schedule_type')) {
+    await db.execute(
+      `ALTER TABLE reminders ADD COLUMN schedule_type TEXT NOT NULL DEFAULT 'date';`,
+    );
+  }
+  if (!columns.has('weekdays')) {
+    await db.execute(`ALTER TABLE reminders ADD COLUMN weekdays TEXT;`);
+  }
+  if (!columns.has('name')) {
+    await db.execute(
+      `ALTER TABLE reminders ADD COLUMN name TEXT NOT NULL DEFAULT '';`,
+    );
+  }
+}
+
 export function createSqliteReminderStorage(): ReminderStorage {
   const db = open({ name: DB_NAME });
 
   return {
     async init() {
-      await db.execute(`
-        CREATE TABLE IF NOT EXISTS reminders (
-          id TEXT PRIMARY KEY NOT NULL,
-          title TEXT NOT NULL,
-          scheduled_at TEXT NOT NULL,
-          voice_uri TEXT,
-          completed INTEGER NOT NULL DEFAULT 0,
-          created_at TEXT NOT NULL,
-          updated_at TEXT NOT NULL
-        );
-      `);
+      await ensureSchema(db);
     },
 
     async listReminders() {
@@ -73,7 +117,10 @@ export function createSqliteReminderStorage(): ReminderStorage {
       const now = new Date().toISOString();
       const reminder: Reminder = {
         id: newId(),
+        name: input.name.trim(),
         title: input.title.trim(),
+        scheduleType: input.scheduleType,
+        weekdays: input.weekdays,
         scheduledAt: input.scheduledAt,
         voiceUri: input.voiceUri,
         completed: false,
@@ -81,11 +128,14 @@ export function createSqliteReminderStorage(): ReminderStorage {
         updatedAt: now,
       };
       await db.execute(
-        `INSERT INTO reminders (id, title, scheduled_at, voice_uri, completed, created_at, updated_at)
-         VALUES (?, ?, ?, ?, 0, ?, ?);`,
+        `INSERT INTO reminders (id, name, title, schedule_type, weekdays, scheduled_at, voice_uri, completed, created_at, updated_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, 0, ?, ?);`,
         [
           reminder.id,
+          reminder.name,
           reminder.title,
+          reminder.scheduleType,
+          JSON.stringify(reminder.weekdays),
           reminder.scheduledAt,
           reminder.voiceUri ?? null,
           reminder.createdAt,
@@ -103,14 +153,19 @@ export function createSqliteReminderStorage(): ReminderStorage {
       const updated: Reminder = {
         ...existing,
         ...patch,
+        name: patch.name?.trim() ?? existing.name,
         title: patch.title?.trim() ?? existing.title,
+        weekdays: patch.weekdays ?? existing.weekdays,
         updatedAt: new Date().toISOString(),
       };
       await db.execute(
-        `UPDATE reminders SET title = ?, scheduled_at = ?, voice_uri = ?, completed = ?, updated_at = ?
+        `UPDATE reminders SET name = ?, title = ?, schedule_type = ?, weekdays = ?, scheduled_at = ?, voice_uri = ?, completed = ?, updated_at = ?
          WHERE id = ?;`,
         [
+          updated.name,
           updated.title,
+          updated.scheduleType,
+          JSON.stringify(updated.weekdays),
           updated.scheduledAt,
           updated.voiceUri ?? null,
           updated.completed ? 1 : 0,

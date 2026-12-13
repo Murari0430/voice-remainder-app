@@ -79,6 +79,8 @@ cd C:\Users\murar\OneDrive\Desktop\voice-remainder-app
 npm run mobile:start
 ```
 
+Clear Metro cache (after dependency fixes): `npm run mobile:start:reset` — do **not** use `npm run mobile:start -- --reset-cache` (npm workspaces eat that flag).
+
 Wait until the dev server is ready.
 
 ### Forward Metro over USB

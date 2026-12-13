@@ -1,11 +1,21 @@
 export type ReminderId = string;
 
+export type ScheduleType = 'weekdays' | 'date';
+
 export type Reminder = {
   id: ReminderId;
+  /** Short label shown on the home list tile */
+  name: string;
+  /** Reminder message / content */
   title: string;
-  /** ISO-8601 datetime when the reminder should fire */
+  scheduleType: ScheduleType;
+  /** 0 = Sun … 6 = Sat; used when scheduleType is `weekdays` */
+  weekdays: number[];
+  /**
+   * `date`: full fire datetime (ISO).
+   * `weekdays`: time-of-day only, encoded as ISO (date part is arbitrary).
+   */
   scheduledAt: string;
-  /** Optional local file path or URI for a voice recording */
   voiceUri?: string;
   completed: boolean;
   createdAt: string;
@@ -13,11 +23,23 @@ export type Reminder = {
 };
 
 export type CreateReminderInput = {
+  name: string;
   title: string;
+  scheduleType: ScheduleType;
+  weekdays: number[];
   scheduledAt: string;
   voiceUri?: string;
 };
 
 export type UpdateReminderInput = Partial<
-  Pick<Reminder, 'title' | 'scheduledAt' | 'voiceUri' | 'completed'>
+  Pick<
+    Reminder,
+    | 'name'
+    | 'title'
+    | 'scheduleType'
+    | 'weekdays'
+    | 'scheduledAt'
+    | 'voiceUri'
+    | 'completed'
+  >
 >;

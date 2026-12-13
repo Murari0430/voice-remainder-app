@@ -1,6 +1,7 @@
 export type {
   Reminder,
   ReminderId,
+  ScheduleType,
   CreateReminderInput,
   UpdateReminderInput,
 } from './types';

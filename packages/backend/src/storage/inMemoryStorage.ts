@@ -27,7 +27,10 @@ export function createInMemoryReminderStorage(): ReminderStorage {
       const now = new Date().toISOString();
       const reminder: Reminder = {
         id: newId(),
+        name: input.name.trim(),
         title: input.title.trim(),
+        scheduleType: input.scheduleType,
+        weekdays: input.weekdays,
         scheduledAt: input.scheduledAt,
         voiceUri: input.voiceUri,
         completed: false,
@@ -46,7 +49,9 @@ export function createInMemoryReminderStorage(): ReminderStorage {
       const updated: Reminder = {
         ...existing,
         ...patch,
+        name: patch.name?.trim() ?? existing.name,
         title: patch.title?.trim() ?? existing.title,
+        weekdays: patch.weekdays ?? existing.weekdays,
         updatedAt: new Date().toISOString(),
       };
       reminders.set(id, updated);

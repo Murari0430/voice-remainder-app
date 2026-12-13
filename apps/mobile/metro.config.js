@@ -8,14 +8,23 @@ const monorepoRoot = path.resolve(projectRoot, '../..');
  * Metro configuration — monorepo watch folders (aligned with ratham-employee-app Metro setup).
  * @type {import('@react-native/metro-config').MetroConfig}
  */
+const monorepoNodeModules = path.resolve(monorepoRoot, 'node_modules');
+
 const config = {
   watchFolders: [monorepoRoot],
   resolver: {
     nodeModulesPaths: [
       path.resolve(projectRoot, 'node_modules'),
-      path.resolve(monorepoRoot, 'node_modules'),
+      monorepoNodeModules,
     ],
     disableHierarchicalLookup: true,
+    // Hoisted workspace deps (e.g. datetimepicker) live at repo root only.
+    extraNodeModules: new Proxy(
+      {},
+      {
+        get: (_, name) => path.join(monorepoNodeModules, String(name)),
+      },
+    ),
   },
 };
 

@@ -6,6 +6,22 @@ import type {
 } from './types';
 import type { ReminderStorage } from './storage/types';
 
+function normalizeWeekdays(days: number[]): number[] {
+  return [...new Set(days)].sort((a, b) => a - b);
+}
+
+function assertWeekdays(scheduleType: string, weekdays: number[] | undefined) {
+  if (scheduleType === 'weekdays') {
+    if (!weekdays?.length) {
+      throw new Error('At least one weekday is required');
+    }
+    const valid = weekdays.every(d => d >= 0 && d <= 6 && Number.isInteger(d));
+    if (!valid) {
+      throw new Error('weekdays must be integers 0–6');
+    }
+  }
+}
+
 export class ReminderService {
   constructor(private readonly storage: ReminderStorage) {}
 
@@ -22,24 +38,62 @@ export class ReminderService {
   }
 
   createReminder(input: CreateReminderInput): Promise<Reminder> {
-    if (!input.title.trim()) {
-      return Promise.reject(new Error('Title is required'));
+    if (!input.name.trim()) {
+      return Promise.reject(new Error('Name is required'));
     }
-    const scheduled = Date.parse(input.scheduledAt);
-    if (Number.isNaN(scheduled)) {
+    if (!input.title.trim()) {
+      return Promise.reject(new Error('Reminder message is required'));
+    }
+    if (Number.isNaN(Date.parse(input.scheduledAt))) {
       return Promise.reject(new Error('scheduledAt must be a valid ISO datetime'));
     }
-    return this.storage.createReminder(input);
+    try {
+      assertWeekdays(input.scheduleType, input.weekdays);
+    } catch (e) {
+      return Promise.reject(e);
+    }
+    return this.storage.createReminder({
+      ...input,
+      name: input.name.trim(),
+      title: input.title.trim(),
+      weekdays:
+        input.scheduleType === 'weekdays'
+          ? normalizeWeekdays(input.weekdays)
+          : [],
+    });
   }
 
   updateReminder(id: ReminderId, patch: UpdateReminderInput): Promise<Reminder> {
-    if (patch.title !== undefined && !patch.title.trim()) {
-      return Promise.reject(new Error('Title cannot be empty'));
+    if (patch.name !== undefined && !patch.name.trim()) {
+      return Promise.reject(new Error('Name cannot be empty'));
     }
-    if (patch.scheduledAt !== undefined && Number.isNaN(Date.parse(patch.scheduledAt))) {
+    if (patch.title !== undefined && !patch.title.trim()) {
+      return Promise.reject(new Error('Reminder message cannot be empty'));
+    }
+    if (
+      patch.scheduledAt !== undefined &&
+      Number.isNaN(Date.parse(patch.scheduledAt))
+    ) {
       return Promise.reject(new Error('scheduledAt must be a valid ISO datetime'));
     }
-    return this.storage.updateReminder(id, patch);
+    if (patch.scheduleType === 'weekdays') {
+      try {
+        assertWeekdays('weekdays', patch.weekdays ?? []);
+      } catch (e) {
+        return Promise.reject(e);
+      }
+    }
+    const normalized: UpdateReminderInput = { ...patch };
+    if (patch.name !== undefined) {
+      normalized.name = patch.name.trim();
+    }
+    if (patch.title !== undefined) {
+      normalized.title = patch.title.trim();
+    }
+    if (patch.weekdays !== undefined) {
+      normalized.weekdays = normalizeWeekdays(patch.weekdays);
+    }
+    return this.storage.updateReminder(id, normalized);
   }
 
   deleteReminder(id: ReminderId): Promise<void> {
